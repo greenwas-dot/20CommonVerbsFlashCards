@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spanish Verb Flashcards</title>
+    <!-- Load Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Set default font */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+
+        /* --- Flashcard Styles (Web View) --- */
+        .card-container {
+            perspective: 1000px; /* Required for 3D flip effect */
+            height: 250px; /* Fixed height for the card area */
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-front {
+            background-color: #ffffff;
+            border: 4px solid #3b82f6; /* Blue border */
+        }
+
+        .card-back {
+            background-color: #dbeafe; /* Light blue background */
+            border: 4px solid #3b82f6; /* Blue border */
+            transform: rotateY(180deg);
+        }
+        
+        /* --- Print Styles (for clean list) --- */
+        @media print {
+            .no-print, .card-container, .controls, header p {
+                display: none !important;
+            }
+
+            .flashcard-app {
+                padding: 0;
+                box-shadow: none;
+                background-color: white;
+                margin: 0;
+            }
+            
+            /* Show the hidden list for printing */
+            .printable-list {
+                display: block !important;
+                column-count: 2;
+                column-gap: 2rem;
+                list-style: none;
+                padding: 0;
+            }
+
+            .printable-item {
+                display: inline-block;
+                width: 100%;
+                margin-bottom: 0.5rem;
+                padding-bottom: 0.5rem;
+                border-bottom: 1px dashed #ccc;
+                break-inside: avoid;
+                font-size: 1.1rem;
+            }
+
+            .print-title {
+                text-align: center;
+                margin-bottom: 1rem;
+                font-size: 1.5rem;
+                display: block !important;
+                color: #000 !important;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div id="app" class="max-w-xl mx-auto bg-white rounded-xl shadow-2xl p-6 sm:p-10 transition-all flashcard-app">
+        
+        <!-- Header Section -->
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-extrabold text-blue-800 mb-2">Spanish Verb Flashcards</h1>
+            <p class="text-lg text-gray-600">Click the card to flip it!</p>
+        </header>
+
+        <!-- Flashcard Display Area -->
+        <div class="card-container mb-8">
+            <div id="flashcard" class="flashcard">
+                <div id="card-front" class="card-face card-front">
+                    <span class="text-6xl font-extrabold text-blue-800" id="card-text-front">Loading...</span>
+                </div>
+                <div id="card-back" class="card-face card-back">
+                    <span class="text-4xl font-medium text-blue-900" id="card-text-back">Loading...</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Card Count Display -->
+        <div class="text-center text-xl font-medium text-gray-700 mb-6" id="card-count">
+            Card 0 of 0
+        </div>
+
+        <!-- Controls -->
+        <div class="controls flex justify-center space-x-4 mb-8 no-print">
+            <button onclick="navigateCard(-1)" class="p-3 bg-gray-200 text-gray-700 font-bold rounded-full shadow-md hover:bg-gray-300 transition duration-150 transform hover:scale-105">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                </svg>
+            </button>
+            <button onclick="flipCard()" class="px-6 py-3 bg-blue-600 text-white font-bold text-lg rounded-full shadow-lg hover:bg-blue-700 transition duration-150 transform hover:scale-105">
+                Flip
+            </button>
+            <button onclick="navigateCard(1)" class="p-3 bg-gray-200 text-gray-700 font-bold rounded-full shadow-md hover:bg-gray-300 transition duration-150 transform hover:scale-105">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="controls flex justify-center space-x-4 no-print">
+             <button onclick="shuffleCards()" class="px-6 py-3 bg-red-500 text-white font-bold rounded-full shadow-lg hover:bg-red-600 transition duration-150 transform hover:scale-105 text-sm">
+                Shuffle Deck
+            </button>
+             <button onclick="window.print()" class="px-6 py-3 bg-green-500 text-white font-bold rounded-full shadow-lg hover:bg-green-600 transition duration-150 transform hover:scale-105 text-sm">
+                Print Vocabulary List
+            </button>
+        </div>
+
+
+        <!-- Hidden Printable List (Only visible when printing) -->
+        <h2 class="print-title" style="display:none;">20 Essential Spanish Verbs Vocabulary List</h2>
+        <ul class="printable-list" style="display:none;">
+            <!-- Content will be populated by JS for cleanliness, but for a single file mandate, we can hardcode the list here too as a fallback/redundancy. Since the print media query is set up to display the list, I will manually add the content here. -->
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Hablar</span><span class="text-gray-600">to talk/speak</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Caminar</span><span class="text-gray-600">to walk</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Celebrar</span><span class="text-gray-600">to celebrate</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Visitar</span><span class="text-gray-600">to visit</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Beber</span><span class="text-gray-600">to drink</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Comer</span><span class="text-gray-600">to eat</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Hacer</span><span class="text-gray-600">to do/make</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Ver</span><span class="text-gray-600">to see</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Abrir</span><span class="text-gray-600">to open</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Escribir</span><span class="text-gray-600">to write</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Bailar</span><span class="text-gray-600">to dance</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Cantar</span><span class="text-gray-600">to sing</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Comprar</span><span class="text-gray-600">to buy</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Contar</span><span class="text-gray-600">to tell</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Cocinar</span><span class="text-gray-600">to cook</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Enseñar</span><span class="text-gray-600">to teach/show</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Invitar</span><span class="text-gray-600">to invite</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Planear</span><span class="text-gray-600">to plan</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Tocar</span><span class="text-gray-600">to play (an instrument)</span></li>
+            <li class="printable-item flex justify-between items-center"><span class="font-semibold text-blue-700">Vender</span><span class="text-gray-600">to sell</span></li>
+        </ul>
+
+    </div>
+
+    <script>
+        const cards = [
+            { front: "Hablar", back: "to talk/speak" },
+            { front: "Caminar", back: "to walk" },
+            { front: "Celebrar", back: "to celebrate" },
+            { front: "Visitar", back: "to visit" },
+            { front: "Beber", back: "to drink" },
+            { front: "Comer", back: "to eat" },
+            { front: "Hacer", back: "to do/make" },
+            { front: "Ver", back: "to see" },
+            { front: "Abrir", back: "to open" },
+            { front: "Escribir", back: "to write" },
+            { front: "Bailar", back: "to dance" },
+            { front: "Cantar", back: "to sing" },
+            { front: "Comprar", back: "to buy" },
+            { front: "Contar", back: "to tell" },
+            { front: "Cocinar", back: "to cook" },
+            { front: "Enseñar", back: "to teach/show" },
+            { front: "Invitar", back: "to invite" },
+            { front: "Planear", back: "to plan" },
+            { front: "Tocar", back: "to play (an instrument)" },
+            { front: "Vender", back: "to sell" },
+        ];
+
+        let currentCardIndex = 0;
+        let isFlipped = false;
+        
+        const flashcardElement = document.getElementById('flashcard');
+        const cardTextFront = document.getElementById('card-text-front');
+        const cardTextBack = document.getElementById('card-text-back');
+        const cardCountElement = document.getElementById('card-count');
+
+        // Function to update the card content and state
+        function updateCard() {
+            if (cards.length === 0) return;
+
+            const card = cards[currentCardIndex];
+            
+            // Set the text for the current card
+            cardTextFront.textContent = card.front;
+            cardTextBack.textContent = card.back;
+
+            // Reset flip state on new card
+            isFlipped = false;
+            flashcardElement.classList.remove('flipped');
+            
+            // Update the card counter
+            cardCountElement.textContent = `Card ${currentCardIndex + 1} of ${cards.length}`;
+        }
+
+        // Function to flip the card
+        function flipCard() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                flashcardElement.classList.add('flipped');
+            } else {
+                flashcardElement.classList.remove('flipped');
+            }
+        }
+        
+        // Add click listener to the card itself
+        flashcardElement.addEventListener('click', flipCard);
+
+        // Function to navigate next or previous
+        function navigateCard(direction) {
+            currentCardIndex += direction;
+
+            // Loop back to the start or end of the deck
+            if (currentCardIndex >= cards.length) {
+                currentCardIndex = 0;
+            } else if (currentCardIndex < 0) {
+                currentCardIndex = cards.length - 1;
+            }
+
+            updateCard();
+        }
+
+        // Fisher-Yates (Knuth) Shuffle Algorithm
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function shuffleCards() {
+            shuffleArray(cards);
+            currentCardIndex = 0;
+            updateCard();
+            // Provide feedback
+            alertMessage('Deck shuffled!');
+        }
+        
+        // Custom non-blocking alert message
+        function alertMessage(message) {
+            const messageBox = document.createElement('div');
+            messageBox.textContent = message;
+            messageBox.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 10px 20px;
+                background-color: #10b981; /* Emerald-500 */
+                color: white;
+                border-radius: 8px;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                z-index: 1000;
+                opacity: 0;
+                transition: opacity 0.5s;
+            `;
+            document.body.appendChild(messageBox);
+            
+            setTimeout(() => {
+                messageBox.style.opacity = 1;
+            }, 10);
+
+            setTimeout(() => {
+                messageBox.style.opacity = 0;
+                setTimeout(() => messageBox.remove(), 500);
+            }, 1500);
+        }
+
+        // Initialize the first card on load
+        window.onload = updateCard;
+    </script>
+</body>
+</html>
